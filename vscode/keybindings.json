@@ -52,28 +52,16 @@
         "command": "-workbench.action.zoomIn"
     },
     {
-        "key": "shift+cmd+0",
-        "command": "workbench.action.zoomReset"
-    },
-    {
-        "key": "cmd+numpad0",
-        "command": "-workbench.action.zoomReset"
-    },
-    {
-        "key": "ctrl+alt+m",
-        "command": "workbench.output.action.clearOutput"
-    },
-    {
         "key": "alt+cmd+b",
         "command": "workbench.action.toggleActivityBarVisibility"
     },
     {
-        "key": "ctrl+right",
+        "key": "ctrl+shift+right",
         "command": "workbench.action.terminal.focusNext",
         "when": "terminalFocus"
     },
     {
-        "key": "ctrl+left",
+        "key": "ctrl+shift+left",
         "command": "workbench.action.terminal.focusPrevious",
         "when": "terminalFocus"
     },
@@ -202,5 +190,70 @@
         "key": "alt+left",
         "command": "-workbench.action.terminal.focusPreviousPane",
         "when": "terminalFocus && terminalHasBeenCreated || terminalFocus && terminalProcessSupported"
+    },
+    {
+        "key": "ctrl+shift+right",
+        "command": "-cursorWordEndRightSelect",
+        "when": "textInputFocus && !accessibilityModeEnabled"
+    },
+    {
+        "key": "ctrl+shift+left",
+        "command": "-cursorWordLeftSelect",
+        "when": "textInputFocus && !accessibilityModeEnabled"
+    },
+    {
+        "key": "ctrl+alt+oem_comma",
+        "command": "workbench.output.action.clearOutput"
+    },
+    {
+        "key": "ctrl+k ctrl+right",
+        "command": "extension.vim_ctrl+right",
+        "when": "editorTextFocus && vim.active && !inDebugRepl && vim.mode != 'Insert'"
+    },
+    {
+        "key": "ctrl+right",
+        "command": "-extension.vim_ctrl+right",
+        "when": "editorTextFocus && vim.active && !inDebugRepl && vim.mode != 'Insert'"
+    },
+    {
+        "key": "ctrl+k ctrl+right",
+        "command": "-workbench.action.focusRightGroup"
+    },
+    {
+        "key": "ctrl+left",
+        "command": "-extension.vim_ctrl+left",
+        "when": "editorTextFocus && vim.active && !inDebugRepl && vim.mode != 'Insert'"
+    },
+    {
+        "key": "shift+enter",
+        "command": "workbench.action.terminal.sendSequence",
+        "args": {
+            "text": "\\\r\n"
+        },
+        "when": "terminalFocus"
+    },
+    {
+        "key": "ctrl+shift+enter",
+        "command": "-editor.action.insertLineBefore",
+        "when": "editorTextFocus && !editorReadonly"
+    },
+    {
+        "key": "ctrl+shift+left",
+        "command": "diffEditor.revert",
+        "when": "isInDiffEditor"
+    },
+    {
+        "key": "ctrl+shift+g a",
+        "command": "git.stage",
+        "when": "inDiffEditor"
+    },
+    {
+        "key": "ctrl+shift+enter",
+        "command": "workbench.action.toggleMaximizedAuxiliaryBar",
+        "when": "claudeVSCodeSidebarSecondary.active && !terminalFocus"
+    },
+    {
+        "key": "ctrl+oem_4",
+        "command": "workbench.action.focusAuxiliaryBar"
     }
 ]
