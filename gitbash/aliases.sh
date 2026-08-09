@@ -1,3 +1,73 @@
+### git helper functions
+# Returns the current branch name
+function git_current_branch() {
+  git branch --show-current 2> /dev/null
+}
+
+# Returns the main branch name (main, master, or trunk)
+function git_main_branch() {
+  command git rev-parse --git-dir &> /dev/null || return
+  local ref
+  for ref in refs/heads/{main,trunk,mainline,default,master} refs/remotes/origin/{main,trunk,mainline,default,master} refs/remotes/upstream/{main,trunk,mainline,default,master}; do
+    if command git show-ref -q --verify $ref; then
+      basename $ref
+      return 0
+    fi
+  done
+
+  # If no main branch found, default to 'main'
+  echo main
+  return 1
+}
+
+# Returns the development branch name (develop, development, dev, or devel)
+function git_develop_branch() {
+  command git rev-parse --git-dir &> /dev/null || return
+  local ref
+  for ref in refs/heads/{develop,development,dev,devel} refs/remotes/origin/{develop,development,dev,devel} refs/remotes/upstream/{develop,development,dev,devel}; do
+    if command git show-ref -q --verify $ref; then
+      basename $ref
+      return 0
+    fi
+  done
+
+  # If no develop branch found, default to 'develop'
+  echo develop
+  return 1
+}
+
+### local (private) configuration
+# Branch names that shouldn't live in a public repo go in ~/.gitbash_local.sh
+# See gitbash/local.sh.example for the template.
+if [ -f "$HOME/.gitbash_local.sh" ]; then
+  . "$HOME/.gitbash_local.sh"
+fi
+
+# Switches to the branch stored in the given environment variable
+function git_switch_env() {
+  local var_name="$1"
+  local branch="${!var_name}"
+  if [ -z "$branch" ]; then
+    echo "$var_name is not set. Define it in ~/.gitbash_local.sh" >&2
+    return 1
+  fi
+  git switch "$branch"
+}
+
+# Verifies the GitHub owner/repo used by the ghprc* aliases is configured
+function gh_pr_target_check() {
+  if [ -z "$GH_PR_OWNER" ] || [ -z "$GH_PR_REPO" ]; then
+    echo "GH_PR_OWNER / GH_PR_REPO are not set. Define them in ~/.gitbash_local.sh" >&2
+    return 1
+  fi
+}
+
+
+### git autocomplete
+if [ -f ~/.git-completion.bash ]; then
+  . ~/.git-completion.bash
+fi
+
 # Some good standards, which are not used if the user
 # creates his/her own .bashrc/.bash_profile
 
@@ -182,6 +252,9 @@ alias gsw='git switch'
 alias gswc='git switch --create'
 alias gswd='git switch $(git_develop_branch)'
 alias gswm='git switch $(git_main_branch)'
+alias gswx='git_switch_env GIT_BRANCH_X'
+alias gswy='git_switch_env GIT_BRANCH_Y'
+alias gswz='git_switch_env GIT_BRANCH_Z'
 alias gtl='gtl(){ git tag --sort=-v:refname -n --list "${1}*" }; noglob gtl'
 alias gts='git tag --sign'
 alias gtv='git tag | sort -V'
@@ -204,3 +277,144 @@ alias gwtmv='git worktree move'
 alias gwtrm='git worktree remove'
 
 
+
+# GitHub PR comments viewer
+alias ghprc='ghprc() { 
+  if [ -z "$1" ]; then 
+    echo "Usage: ghprc <PR_NUMBER>";
+    return 1;
+  fi;
+  gh_pr_target_check || return 1;
+  gh api graphql -f query="
+query {
+  repository(owner: \"$GH_PR_OWNER\", name: \"$GH_PR_REPO\") {
+    pullRequest(number: $1) {
+      title
+      state
+      reviewThreads(first: 100) {
+        nodes {
+          isResolved
+          comments(first: 10) {
+            nodes {
+              body
+              author { login }
+              path
+              line
+              createdAt
+            }
+          }
+        }
+      }
+    }
+  }
+}" --jq ".data.repository.pullRequest | 
+  \"Title: \\(.title)\\n\" +
+  \"State: \\(.state)\\n\" +
+  \"\\n--- Review Threads ---\\n\" +
+  (.reviewThreads.nodes | to_entries[] | 
+    \"\\n[Thread #\\(.key + 1)] \\(if .value.isResolved then \"✓ RESOLVED\" else \"⚠ UNRESOLVED\" end)\\n\" +
+    (.value.comments.nodes[] | 
+      \"  ��� @\\(.author.login) (\\(.createdAt))\\n\" +
+      \"  File: \\(.path // \"N/A\") \\(if .line then \"Line: \\(.line)\" else \"\" end)\\n\" +
+      \"  \\(.body)\\n\" +
+      \"  \\(\"─\" * 60)\\n\"
+    )
+  )"; 
+}; ghprc'
+
+# GitHub PR unresolved comments only
+alias ghprcu='ghprcu() { 
+  if [ -z "$1" ]; then 
+    echo "Usage: ghprcu <PR_NUMBER>";
+    return 1;
+  fi;
+  gh_pr_target_check || return 1;
+  gh api graphql -f query="
+query {
+  repository(owner: \"$GH_PR_OWNER\", name: \"$GH_PR_REPO\") {
+    pullRequest(number: $1) {
+      title
+      state
+      reviewThreads(first: 100) {
+        nodes {
+          isResolved
+          comments(first: 10) {
+            nodes {
+              body
+              author { login }
+              path
+              line
+              createdAt
+            }
+          }
+        }
+      }
+    }
+  }
+}" --jq ".data.repository.pullRequest | 
+  \"Title: \\(.title)\\n\" +
+  \"State: \\(.state)\\n\" +
+  \"\\n⚠ UNRESOLVED THREADS\\n\" +
+  ([.reviewThreads.nodes[] | select(.isResolved == false)] | 
+    if length == 0 then \"\\n✓ No unresolved threads!\\n\" 
+    else to_entries[] | 
+      \"\\n[Thread #\\(.key + 1)]\\n\" +
+      (.value.comments.nodes[] | 
+        \"  ��� @\\(.author.login) (\\(.createdAt))\\n\" +
+        \"  File: \\(.path // \"N/A\") \\(if .line then \"Line: \\(.line)\" else \"\" end)\\n\" +
+        \"  \\(.body)\\n\" +
+        \"  \\(\"─\" * 60)\\n\"
+      )
+    end
+  )"; 
+}; ghprcu'
+
+# GitHub PR resolved comments only
+alias ghprcr='ghprcr() { 
+  if [ -z "$1" ]; then 
+    echo "Usage: ghprcr <PR_NUMBER>";
+    return 1;
+  fi;
+  gh_pr_target_check || return 1;
+  gh api graphql -f query="
+query {
+  repository(owner: \"$GH_PR_OWNER\", name: \"$GH_PR_REPO\") {
+    pullRequest(number: $1) {
+      title
+      state
+      reviewThreads(first: 100) {
+        nodes {
+          isResolved
+          comments(first: 10) {
+            nodes {
+              body
+              author { login }
+              path
+              line
+              createdAt
+            }
+          }
+        }
+      }
+    }
+  }
+}" --jq ".data.repository.pullRequest | 
+  \"Title: \\(.title)\\n\" +
+  \"State: \\(.state)\\n\" +
+  \"\\n✓ RESOLVED THREADS\\n\" +
+  ([.reviewThreads.nodes[] | select(.isResolved == true)] | 
+    if length == 0 then \"\\n⚠ No resolved threads yet.\\n\" 
+    else to_entries[] | 
+      \"\\n[Thread #\\(.key + 1)]\\n\" +
+      (.value.comments.nodes[] | 
+        \"  ��� @\\(.author.login) (\\(.createdAt))\\n\" +
+        \"  File: \\(.path // \"N/A\") \\(if .line then \"Line: \\(.line)\" else \"\" end)\\n\" +
+        \"  \\(.body)\\n\" +
+        \"  \\(\"─\" * 60)\\n\"
+      )
+    end
+  )"; 
+}; ghprcr'
+
+# GitHub PR unresolved comments for current branch (auto-detects PR number)
+alias ghprcu-auto='PR_NUM=$(gh pr list --head $(git branch --show-current) --json number --jq ".[0].number" 2>/dev/null); if [ -n "$PR_NUM" ]; then ghprcu "$PR_NUM"; else echo "No PR found for current branch"; fi'

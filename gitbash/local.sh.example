@@ -1,0 +1,16 @@
+# Template for ~/.gitbash_local.sh
+#
+# Copy this file to your home directory and fill in your own values:
+#   cp gitbash/local.sh.example ~/.gitbash_local.sh
+#
+# aliases.sh sources it automatically at startup if it exists, so nothing
+# private ever ends up in this repository.
+
+# Branch names used by the gswx / gswy / gswz aliases
+export GIT_BRANCH_X='my-branch-x'
+export GIT_BRANCH_Y='my-branch-y'
+export GIT_BRANCH_Z='my-branch-z'
+
+# GitHub repository targeted by the ghprc / ghprcu / ghprcr aliases
+export GH_PR_OWNER='my-org'
+export GH_PR_REPO='my-repo'
