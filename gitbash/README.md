@@ -39,7 +39,7 @@ Git Bash for Windows loads shell configuration in this order:
 
 3. **Create a symbolic link** to your dotfiles:
    ```powershell
-   mklink "C:\Program Files\Git\etc\profile.d\aliases.sh" "c:\projects\.dotfiles\gitbash\aliases.sh"
+   cmd /c mklink /d "C:\Program Files\Git\etc\profile.d\aliases.sh" "c:\projects\.dotfiles\gitbash\aliases.sh"
    ```
 
 4. **Verify the symbolic link was created**:
